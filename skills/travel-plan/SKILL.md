@@ -5,7 +5,7 @@ license: MIT
 compatibility: Designed for Agent Skills platform. Works with LLMs capable of tool calling and conversational interaction. Output scripts require bash and jq 1.6+. Web access is recommended for live research but snapshot/offline replay is supported.
 metadata:
   author: travel-skills
-  version: "1.3.0"
+  version: "1.4.0"
   tags: travel, taiwan, itinerary, planning, reproducible, agent-skill, 旅遊, 行程規劃
 ---
 
@@ -107,6 +107,9 @@ The canonical JSON is the single source of truth for all artifacts. Preserve:
 - `changes`
 - segment sources / `to_verify`
 - rain plans
+- `trip.theme` for the Mobile HTML
+
+Set `trip.theme` yourself. Use the theme the user asked for (`preferences.theme` in batch); otherwise pick the one that best fits the destination, season, and main activities, from the table in [Output Formats](references/output-formats.md#color-themes) or `scripts/format-html.sh --themes`. Use `coral` when nothing clearly fits. Do not invent theme ids or colors.
 
 ### Step 5: Validate
 
@@ -150,8 +153,10 @@ scripts/format-markdown.sh normalized.json itinerary.md
 | Format | Characteristics |
 |---|---|
 | Markdown | Day-by-day tables with rain plan column; useful for printing/archiving |
-| Mobile HTML | Self-contained offline file with Day tabs, sunny/rain toggle, list / route-map layout switch, large type, traveler chips, map buttons |
+| Mobile HTML | Self-contained offline file with Day tabs, sunny/rain toggle, list / route-map layout switch, large type, traveler chips, map buttons, color theme from `trip.theme` |
 | JSON | Canonical normalized model for storage, replay, integrations, and tests |
+
+When you hand over a Mobile HTML in interactive mode, name the theme you picked in one line and list the others, so the user can ask for a different one. Example: 「配色用了『海洋藍』（適合海邊行程）；也可以換成珊瑚紅、森林綠、暖琥珀或節慶紫。」 Switching themes only updates `trip.theme` and re-renders the HTML; it is not an itinerary change, so it needs no `changes` entry.
 
 ### Step 7: Revise
 
@@ -239,4 +244,4 @@ Repository checks are run with:
 bash skills/travel-plan/validate.sh
 ```
 
-The validator checks contract files, schemas, strict validation, deterministic canonical JSON, renderer golden files, route-map coverage, and HTML escaping.
+The validator checks contract files, schemas, strict validation, deterministic canonical JSON, renderer golden files, route-map coverage, HTML escaping, and the contrast and rendering of every color theme.

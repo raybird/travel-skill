@@ -1,6 +1,8 @@
 # Travel Plan - shared jq helpers for the itinerary JSON schema
 # (references/output-formats.md). Loaded with: jq -L scripts/lib 'include "itinerary"; ...'
 
+include "themes";
+
 def schema_version: "1.2.0";
 def segment_types: ["attraction", "break", "meal", "travel", "optional"];
 def constraint_types: ["depart_after", "arrive_by", "other"];
@@ -180,6 +182,7 @@ def lint:
         [
           (if (($raw.trip.name // "") | present | not) then "trip.name 不可空白" else empty end),
           (if (.itinerary | length) == 0 then "itinerary 至少需要一天" else empty end),
+          (if .trip.theme != null and (.trip.theme | IN(theme_ids[]) | not) then "trip.theme 必須是 \(theme_ids | join(" / "))" else empty end),
           (if .trip.duration_days != (.itinerary | length) then "trip.duration_days 與 itinerary 天數不一致" else empty end),
           ([.travelers[].id | select(present)] | group_by(.)[] | select(length > 1) | "travelers.id 重複：「\(.[0])」"),
           ([.itinerary[].day] | group_by(.)[] | select(length > 1) | "itinerary.day 重複：Day \(.[0])"),

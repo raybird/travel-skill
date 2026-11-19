@@ -16,6 +16,7 @@ source "$(dirname "$0")/lib/common.sh"
 JQ_PROGRAM=$(cat << 'JQ'
 include "itinerary";
 include "route-map";
+include "themes";
 
 def board($time): "<span class=\"board-time\">\($time | esc)</span>";
 
@@ -178,6 +179,7 @@ def overview_html($trip):
 
 normalize
 | . as $trip
+| themes[theme_id] as $theme
 | (.summary.notes // [
     "出發前請再次確認景點開放時間",
     "建議攜帶防曬用品及雨具",
@@ -185,6 +187,10 @@ normalize
   ]) as $tips
 | {
     STYLES: $css,
+    THEME: theme_id,
+    THEME_TOKENS: theme_css($theme),
+    THEME_COLOR_LIGHT: $theme.chrome[0],
+    THEME_COLOR_DARK: $theme.chrome[1],
     TRIP_NAME: (.trip.name | esc),
     TRIP_NAME_JSON: (.trip.name | js),
     DATE_JSON: (.trip.date // "" | js),
@@ -224,8 +230,13 @@ normalize
 JQ
 )
 
+list_themes() {
+    itinerary_jq -nr 'include "themes"; themes | to_entries[] | "\(.key)\t\(.value.label)\t\(.value.fits)"'
+}
+
 usage() {
     echo "Usage: $0 [input.json] [output.html] [template_dir]"
+    echo "       $0 --themes"
     echo ""
     echo "Arguments:"
     echo "  input.json    Itinerary JSON file (default: stdin)"
@@ -233,6 +244,7 @@ usage() {
     echo "  template_dir  Directory containing html-template.html and style.css (default: assets/)"
     echo ""
     echo "Input JSON follows the schema in references/output-formats.md."
+    echo "trip.theme picks the color theme; --themes lists them (id, name, suited trips)."
     echo "Run format-json.sh first to see warnings about the itinerary."
     echo ""
     echo "Examples:"
@@ -244,6 +256,12 @@ usage() {
 main() {
     if [[ "${1:-}" == "-h" || "${1:-}" == "--help" ]]; then
         usage
+        exit 0
+    fi
+
+    if [[ "${1:-}" == "--themes" ]]; then
+        require_jq
+        list_themes
         exit 0
     fi
 

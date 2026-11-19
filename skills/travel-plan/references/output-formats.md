@@ -66,7 +66,8 @@ The JSON document is the source of truth for storage, replay, validation, integr
     "duration_days": 3,
     "date": "YYYY-MM-DD",
     "starting_point": "string",
-    "transportation": "string"
+    "transportation": "string",
+    "theme": "coral | ocean | forest | amber | festival"
   },
   "travelers": [],
   "lodging": [],
@@ -393,9 +394,28 @@ Phone-first itinerary that can be saved and opened during the trip.
 - unsafe URLs such as `javascript:` are not emitted;
 - without JavaScript, content remains accessible;
 - print mode shows all days;
-- system dark mode is supported.
+- system dark mode is supported;
+- the color theme follows `trip.theme` (see below).
 
 The template is `assets/html-template.html`; presentation tokens are in `assets/style.css`.
+
+## Color themes
+
+`trip.theme` sets the brand color of the Mobile HTML: the header, the selected tab, the primary button and the browser bar. It does not affect Markdown or JSON consumers.
+
+| `trip.theme` | Name | Suited trips |
+|---|---|---|
+| `coral` | 珊瑚紅 | 城市漫遊、親子、美食（預設） |
+| `ocean` | 海洋藍 | 海邊、離島、水族館、夏季 |
+| `forest` | 森林綠 | 山林、步道、茶園、森林遊樂區 |
+| `amber` | 暖琥珀 | 溫泉、秋冬、老街古蹟、咖啡 |
+| `festival` | 節慶紫 | 夜市、燈會、節慶、夜間活動 |
+
+- `scripts/format-html.sh --themes` prints the same list; the colors live in `scripts/lib/themes.jq`.
+- Only these ids are accepted. Strict validation rejects any other value; the renderer falls back to `coral`.
+- Free-form colors or CSS are not supported: every theme is checked for 4.5:1 text contrast in light and dark mode by `validate.sh`.
+- Segment types, transit lines, traveler colors and warnings keep fixed colors in every theme, because they carry meaning.
+- When `trip.theme` is omitted the page uses `coral`; normalization does not add the field.
 
 ## Route map layout
 

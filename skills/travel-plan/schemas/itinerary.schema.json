@@ -107,7 +107,8 @@
         "duration_days": { "type": "integer", "minimum": 1 },
         "date": { "type": "string", "format": "date" },
         "starting_point": { "type": "string" },
-        "transportation": { "type": "string" }
+        "transportation": { "type": "string" },
+        "theme": { "enum": ["coral", "ocean", "forest", "amber", "festival"], "description": "Mobile HTML color theme; see scripts/lib/themes.jq. Omitted means coral." }
       },
       "additionalProperties": true
     },

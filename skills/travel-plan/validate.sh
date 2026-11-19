@@ -211,6 +211,43 @@ JSON
     else
         echo "  ✅ format-html.sh escapes values and drops unsafe URLs"
     fi
+
+    # Themes: one table (scripts/lib/themes.jq) drives the page, the schemas and these checks.
+    LIB="$SKILL_DIR/scripts/lib"
+    theme_ids=$(jq -L "$LIB" -c -n 'include "themes"; theme_ids')
+    contrast_failures=$(jq -L "$LIB" -r -n 'include "themes"; theme_contrast_failures')
+    if [[ -z "$contrast_failures" ]]; then
+        echo "  ✅ every theme keeps 4.5:1 contrast for white text and dark-mode buttons"
+    else
+        fail "theme contrast below 4.5:1: $(echo "$contrast_failures" | paste -sd ';' -)"
+    fi
+
+    if [[ $(jq -c '.properties.trip.properties.theme.enum' "$SKILL_DIR/schemas/itinerary.schema.json") == "$theme_ids" \
+        && $(jq -c '.properties.preferences.properties.theme.enum' "$SKILL_DIR/schemas/request.schema.json") == "$theme_ids" ]]; then
+        echo "  ✅ schema theme enums match scripts/lib/themes.jq"
+    else
+        fail "theme enums in itinerary/request schemas do not match scripts/lib/themes.jq ($theme_ids)"
+    fi
+
+    themes_ok=true
+    for theme in $(echo "$theme_ids" | jq -r '.[]') unknown-theme; do
+        expected=$theme
+        [[ "$theme" == unknown-theme ]] && expected=coral
+        strong=$(jq -L "$LIB" -r -n --arg id "$expected" 'include "themes"; themes[$id].strong')
+        jq --arg theme "$theme" '.trip.theme = $theme' "$EXAMPLE.json" \
+            | "$SKILL_DIR/scripts/format-html.sh" > "$TMP_DIR/theme.html"
+        if ! grep -q "data-theme=\"$expected\"" "$TMP_DIR/theme.html" \
+            || ! grep -q -- "--primary-strong: $strong;" "$TMP_DIR/theme.html" \
+            || grep -q "{{[A-Z_]*}}" "$TMP_DIR/theme.html"; then
+            themes_ok=false
+            echo "  ❌ theme $theme did not render as $expected"
+        fi
+    done
+    if $themes_ok; then
+        echo "  ✅ every theme renders its tokens; an unknown theme falls back to coral"
+    else
+        fail "format-html.sh theme rendering"
+    fi
 fi
 
 echo ""

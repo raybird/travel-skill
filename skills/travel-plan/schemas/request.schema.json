@@ -86,7 +86,8 @@
         "interests": { "type": "array", "items": { "type": "string" } },
         "avoid": { "type": "array", "items": { "type": "string" } },
         "dining": { "type": "array", "items": { "type": "string" } },
-        "budget_notes": { "type": "string" }
+        "budget_notes": { "type": "string" },
+        "theme": { "enum": ["coral", "ocean", "forest", "amber", "festival"], "description": "Color theme the user asked for; when omitted the planner picks one." }
       }
     },
     "evidence": {

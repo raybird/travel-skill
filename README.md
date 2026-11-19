@@ -4,7 +4,7 @@
 
 ## 🗺️ Travel Plan
 
-`skills/travel-plan` 目前為 **v1.3.0**。
+`skills/travel-plan` 目前為 **v1.4.0**。
 
 它把旅遊規劃拆成固定流程：
 
@@ -29,6 +29,7 @@ INGEST → RESEARCH → PLAN → VALIDATE → RENDER → COMPLETE
 - **時間約束倒推**：支援 `depart_after` / `arrive_by`。
 - **雨備與緩衝**：可記錄 queue、停車、叫車、入住與雨天替代方案。
 - **清單／路線圖切換**：Mobile HTML 可切到參考 [archify](https://github.com/tt-a1i/archify) 泳道圖的路線圖版面，一天一條泳道、連線標交通方式與時間，點任一站看詳情。
+- **配色主題**：模型依目的地與季節從 5 組驗證過對比度的主題（珊瑚紅、海洋藍、森林綠、暖琥珀、節慶紫）挑一組寫進 `trip.theme`，使用者也可以指定；`format-html.sh --themes` 列出全部主題。
 
 ## 📂 專案結構
 
@@ -66,7 +67,8 @@ travel-skill/
 │           └── lib/
 │               ├── common.sh
 │               ├── itinerary.jq
-│               └── route-map.jq
+│               ├── route-map.jq
+│               └── themes.jq
 └── README.md
 ```
 
@@ -163,6 +165,7 @@ validator 會檢查：
 - Markdown / HTML renderer 是否仍與 golden files 一致
 - 路線圖每天一條泳道、每個 segment 一個節點，且都對得到清單卡片
 - HTML escaping 與 unsafe URL 過濾
+- 每組配色主題的文字對比 ≥ 4.5:1、schema 列舉與主題表一致、未知主題退回預設
 
 GitHub Actions 也會執行相同 validator。
 

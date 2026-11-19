@@ -1,11 +1,9 @@
 /* Travel Plan - Vibrant Mobile Styles */
 
-/* CSS Variables - Vibrant Color Scheme */
+/* CSS Variables - Vibrant Color Scheme
+   Theme tokens (--primary, --primary-strong, --primary-on-dark, --gradient-primary)
+   are injected by format-html.sh from scripts/lib/themes.jq. */
 :root {
-    --primary: #FF6B6B;
-    --primary-dark: #E85555;
-    --primary-light: #FF8A8A;
-    --primary-strong: #D14343; /* white text on it stays readable */
     --secondary: #4ECDC4;
     --secondary-dark: #17756E;
     --accent: #FFE66D;
@@ -68,7 +66,6 @@
     --e-plain: #94A3B8;
 
     /* Gradients */
-    --gradient-primary: linear-gradient(135deg, #C53A3A 0%, #D14343 100%);
     --gradient-secondary: linear-gradient(135deg, #17756E 0%, #1A7F77 100%);
 
     /* Scrollbars and other browser UI follow the light or dark tokens below */
@@ -780,7 +777,7 @@ a {
 .btn-primary {
     background: var(--gradient-primary);
     color: #FFFFFF;
-    box-shadow: 0 4px 15px rgba(255, 107, 107, 0.3);
+    box-shadow: 0 4px 15px color-mix(in srgb, var(--primary) 30%, transparent);
 }
 
 .btn-secondary {
@@ -1209,7 +1206,7 @@ a {
 }
 
 .rv-node:focus-visible {
-    outline: 3px solid var(--primary);
+    outline: 3px solid var(--primary-strong);
     outline-offset: 2px;
 }
 
@@ -1425,8 +1422,12 @@ a {
     }
 
     .btn-secondary {
-        color: #FF8A8A;
-        border-color: #FF8A8A;
+        color: var(--primary-on-dark);
+        border-color: var(--primary-on-dark);
+    }
+
+    .rv-node:focus-visible {
+        outline-color: var(--primary-on-dark);
     }
 
     .verify {
