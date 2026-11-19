@@ -3,7 +3,9 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-    <meta name="theme-color" content="#FF6B6B">
+    <meta name="color-scheme" content="light dark">
+    <meta name="theme-color" content="#FF6B6B" media="(prefers-color-scheme: light)">
+    <meta name="theme-color" content="#C53A3A" media="(prefers-color-scheme: dark)">
     <title>{{TRIP_NAME}}</title>
     <script>document.documentElement.classList.add('js');</script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -68,6 +70,12 @@
         const tripName = {{TRIP_NAME_JSON}};
         const tripDate = {{DATE_JSON}};
         const root = document.documentElement;
+        const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+
+        // CSS scroll-behavior does not apply to an explicit behavior in JS, so honor the setting here
+        function scrollMotion() {
+            return reducedMotion.matches ? 'auto' : 'smooth';
+        }
 
         function copyAll() {
             // Read hidden days and plans too: drop the tab/plan switching styles for a moment
@@ -144,7 +152,7 @@
                 if (!lane || viewport.offsetParent === null) return false;
                 const rect = lane.getBoundingClientRect();
                 if (rect.top < nav.offsetHeight || rect.bottom > window.innerHeight) {
-                    window.scrollBy({ top: rect.top - nav.offsetHeight - 96, behavior: 'smooth' });
+                    window.scrollBy({ top: rect.top - nav.offsetHeight - 96, behavior: scrollMotion() });
                 }
                 return true;
             }
@@ -188,7 +196,7 @@
             function scrollToMain() {
                 const top = main.getBoundingClientRect().top + window.scrollY - nav.offsetHeight;
                 if (window.scrollY > top) {
-                    window.scrollTo({ top: top, behavior: 'smooth' });
+                    window.scrollTo({ top: top, behavior: scrollMotion() });
                 }
             }
 
@@ -205,10 +213,10 @@
                 back.addEventListener('click', () => {
                     setLayout('list');
                     showPanel('day-' + node.dataset.seg.split('-')[0].slice(1));
-                    source.scrollIntoView({ block: 'start', behavior: 'smooth' });
+                    source.scrollIntoView({ block: 'start', behavior: scrollMotion() });
                 });
                 detail.replaceChildren(card, back);
-                detail.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+                detail.scrollIntoView({ block: 'nearest', behavior: scrollMotion() });
             }
 
             tabs.forEach((tab) => {
@@ -257,7 +265,7 @@
                 panel.hidden = !open;
                 button.setAttribute('aria-expanded', open ? 'true' : 'false');
                 if (open) {
-                    button.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+                    button.scrollIntoView({ block: 'nearest', behavior: scrollMotion() });
                 }
             }
 

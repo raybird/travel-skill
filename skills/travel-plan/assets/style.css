@@ -70,6 +70,9 @@
     /* Gradients */
     --gradient-primary: linear-gradient(135deg, #C53A3A 0%, #D14343 100%);
     --gradient-secondary: linear-gradient(135deg, #17756E 0%, #1A7F77 100%);
+
+    /* Scrollbars and other browser UI follow the light or dark tokens below */
+    color-scheme: light dark;
 }
 
 /* Reset & Base */
@@ -79,8 +82,9 @@
     box-sizing: border-box;
 }
 
+/* 19px at the browser default of 16px, and still follows the user's own font size setting */
 html {
-    font-size: 19px;
+    font-size: 118.75%;
     -webkit-text-size-adjust: 100%;
     scroll-behavior: smooth;
 }
@@ -191,6 +195,7 @@ a {
 }
 
 .day-tab {
+    position: relative;
     flex: 1 0 auto;
     min-height: 48px;
     padding: 0.35rem 0.5rem;
@@ -220,6 +225,18 @@ a {
     color: #FFFFFF;
 }
 
+/* Selected state is also a shape, not only a color: an underline that takes no space.
+   A border survives forced colors mode, unlike backgrounds and box-shadow. */
+.day-tab[aria-selected="true"]::after,
+.plan-btn[aria-pressed="true"]::after,
+.layout-btn[aria-pressed="true"]::after {
+    content: "";
+    position: absolute;
+    inset: auto 22% 3px;
+    border-block-end: 3px solid currentColor;
+    border-radius: 2px;
+}
+
 .plan-toggle,
 .layout-toggle {
     display: flex;
@@ -232,6 +249,7 @@ a {
 
 .plan-btn,
 .layout-btn {
+    position: relative;
     flex: 1;
     min-height: 44px;
     border: none;
@@ -260,7 +278,7 @@ a {
     color: #FFFFFF;
 }
 
-@media (min-width: 720px) {
+@media (min-width: 45em) {
     .day-tabs {
         flex: 1 1 auto;
     }
@@ -1258,8 +1276,8 @@ a {
     margin-bottom: 0;
 }
 
-/* Below this width the scaled SVG text gets too small; tablets and phones get the vertical route */
-@media (max-width: 860px) {
+/* Below this width (860px at default text size) the scaled SVG text gets too small; tablets and phones get the vertical route */
+@media (max-width: 53.75em) {
     .rm-viewport,
     .rm-note,
     .rm-detail,
@@ -1280,7 +1298,7 @@ a {
 /* Print Styles: every day and both plans */
 @media print {
     html {
-        font-size: 13px;
+        font-size: 81.25%;
     }
 
     .trip-header {
@@ -1310,6 +1328,18 @@ a {
 }
 
 /* Accessibility */
+@media (forced-colors: active) {
+    .nav-inner .day-tab[aria-selected="true"],
+    .nav-inner .plan-btn[aria-pressed="true"],
+    .nav-inner .layout-btn[aria-pressed="true"] {
+        /* Without this the browser paints a Canvas backplate behind the HighlightText label */
+        forced-color-adjust: none;
+        background: Highlight;
+        border-color: Highlight;
+        color: HighlightText;
+    }
+}
+
 @media (prefers-reduced-motion: reduce) {
     html {
         scroll-behavior: auto;
