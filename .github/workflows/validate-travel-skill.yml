@@ -3,14 +3,14 @@ name: Validate Travel Skill
 on:
   push:
     paths:
-      - 'skills/travel-plan/**'
+      - 'skills/**'
       - '.github/workflows/validate-travel-skill.yml'
-      - 'README.md'
+      - 'README*.md'
   pull_request:
     paths:
-      - 'skills/travel-plan/**'
+      - 'skills/**'
       - '.github/workflows/validate-travel-skill.yml'
-      - 'README.md'
+      - 'README*.md'
 
 permissions:
   contents: read
@@ -29,3 +29,6 @@ jobs:
 
       - name: Validate travel-plan skill
         run: bash skills/travel-plan/validate.sh
+
+      - name: Validate travel-editorial skill
+        run: bash skills/travel-editorial/validate.sh

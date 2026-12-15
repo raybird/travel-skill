@@ -1,104 +1,125 @@
 # Travel Skills
 
-這是一個專門為 AI Agent 設計的旅遊技能庫（Skill Library）。目前核心技能 `travel-plan` 針對台灣旅遊規劃，重點不是只提供提示詞，而是提供一套可以被 Agent、CLI 與 CI 共用的可驗證執行契約。
+**English** | [繁體中文](README.zh-TW.md) | [日本語](README.ja.md) | [한국어](README.ko.md)
+
+A Travel Skill Library built for AI Agents. Its core skill, `travel-plan`, provides a verifiable, reproducible, and multilingual (`zh-TW` / `en` / `ja` / `ko`) execution contract shared by Agents, CLIs, and CI pipelines—working for any destination, with built-in Taiwan official data source references.
 
 ## 🗺️ Travel Plan
 
-`skills/travel-plan` 目前為 **v1.4.0**。
+`skills/travel-plan` is currently at **v1.5.0**.
 
-它把旅遊規劃拆成固定流程：
+It structures travel planning into a fixed state machine:
 
 ```text
 INGEST → RESEARCH → PLAN → VALIDATE → RENDER → COMPLETE
 ```
 
-核心設計：
+Core design:
 
-- **互動模式**：可像一般旅遊顧問一樣自然討論需求。
-- **Batch 模式**：可由另一個 Agent、workflow 或 CI 直接給 JSON request，不依賴人工追問。
-- **Canonical Request Schema**：`schemas/request.schema.json`。
-- **Canonical Itinerary Schema**：`schemas/itinerary.schema.json`。
-- **Stable Result Envelope**：`schemas/result.schema.json`，固定 `needs_input / needs_research / invalid / ready` 的機器回傳形狀。
-- **單一資料來源**：Markdown、Mobile HTML、JSON 都由同一份 itinerary JSON 產生。
-- **Deterministic normalization**：預設不偷偷寫入現在時間；同一輸入與 formatter 版本可得到相同 normalized JSON。
-- **Strict validation**：final / batch 輸出可作為 CI publish gate。
-- **Snapshot replay**：即時查證資料固定後，可以不重新上網就重播同一份行程。
-- **Explicit assumptions / decisions**：batch default 與規劃選擇都可被追蹤，不靠隱藏假設。
-- **來源與待確認**：營業時間、票價、天氣等外部資訊區分 confirmed evidence 與 `to_verify`。
-- **家庭成員需求**：可針對每位成員記錄興趣、體力、行動需求與 segment highlights。
-- **時間約束倒推**：支援 `depart_after` / `arrive_by`。
-- **雨備與緩衝**：可記錄 queue、停車、叫車、入住與雨天替代方案。
-- **清單／路線圖切換**：Mobile HTML 可切到參考 [archify](https://github.com/tt-a1i/archify) 泳道圖的路線圖版面，一天一條泳道、連線標交通方式與時間，點任一站看詳情。
-- **配色主題**：模型依目的地與季節從 5 組驗證過對比度的主題（珊瑚紅、海洋藍、森林綠、暖琥珀、節慶紫）挑一組寫進 `trip.theme`，使用者也可以指定；`format-html.sh --themes` 列出全部主題。
+- **Multilingual output (`trip.locale`)**: Supports Traditional Chinese (`zh-TW`), English (`en`), Japanese (`ja`), and Korean (`ko`) across Mobile HTML, Markdown, route maps, dates, durations, and UI labels (`format-html.sh --locales` lists all supported locales).
+- **Destination-agnostic**: Plans itineraries for any destination, with built-in official open-data references for Taiwan (`references/taiwan-data-sources.md`).
+- **Interactive mode**: Discusses requirements naturally like a travel advisor.
+- **Batch mode**: Accepts JSON requests from another Agent, workflow, or CI without interactive follow-ups.
+- **Canonical Request Schema**: `schemas/request.schema.json`.
+- **Canonical Itinerary Schema**: `schemas/itinerary.schema.json`.
+- **Stable Result Envelope**: `schemas/result.schema.json`, defining machine-readable `needs_input / needs_research / invalid / ready` states.
+- **Single source of truth**: Markdown, Mobile HTML, and normalized JSON all render from the same itinerary JSON.
+- **Deterministic normalization**: Never injects wall-clock time by default; identical inputs and formatter versions yield byte-identical normalized JSON.
+- **Strict validation**: Final / batch output acts as a CI publish gate.
+- **Snapshot replay**: Once external facts are fixed, an itinerary can be replayed offline without re-querying the web.
+- **Explicit assumptions & decisions**: Batch defaults and planning trade-offs are recorded explicitly.
+- **Cited facts & `to_verify`**: Distinguishes confirmed external evidence (with source URL and check date) from items still needing verification.
+- **Per-traveler needs**: Tracks each traveler's interests, stamina/mobility needs, and per-segment highlights.
+- **Deadline back-planning**: Supports `depart_after` and `arrive_by` constraints.
+- **Rain plans & buffers**: Captures queue, parking, ride-hail, check-in buffers, and weather fallbacks.
+- **List / Route-Map switch**: Mobile HTML includes an [archify](https://github.com/tt-a1i/archify)-inspired swimlane route map—one lane per day, transit labels on edges, click/tap any stop for details.
+- **Color themes**: 5 WCAG-verified (≥ 4.5:1 contrast) themes (`coral`, `ocean`, `forest`, `amber`, `festival`) via `trip.theme`; `format-html.sh --themes [locale]` lists all themes.
 
-## 📂 專案結構
+## 🎨 Travel Editorial (Creative HTML Showcase)
+
+`skills/travel-editorial` (**v1.0.0**) is the expressive companion skill for `travel-plan`.
+
+- **Single source of truth**: Consumes the validated canonical itinerary JSON produced by `travel-plan` (never invents hours, prices, or routes).
+- **Creative freedom**: Crafts bespoke, magazine/notebook/postcard-style single-file HTML tailored to the destination, season, and travelers across `zh-TW`, `en`, `ja`, and `ko`.
+- **Guardrail verification**: Non-deterministic by design, but verified by `skills/travel-editorial/scripts/check-html.sh` for factual fidelity (all stops, rain plans, `to_verify`), `<html lang>` parity, mobile viewport, and URL safety.
+
+## 📂 Project Structure
 
 ```text
-travel-skill/
+travel-skills/
 ├── .github/
 │   └── workflows/
 │       └── validate-travel-skill.yml
 ├── skills/
-│   └── travel-plan/
+│   ├── travel-plan/
+│   │   ├── SKILL.md
+│   │   ├── validate.sh
+│   │   ├── schemas/
+│   │   ├── assets/
+│   │   ├── examples/
+│   │   ├── references/
+│   │   └── scripts/
+│   └── travel-editorial/
 │       ├── SKILL.md
 │       ├── validate.sh
-│       ├── schemas/
-│       │   ├── request.schema.json
-│       │   ├── itinerary.schema.json
-│       │   └── result.schema.json
-│       ├── assets/
-│       │   ├── html-template.html
-│       │   └── style.css
-│       ├── examples/
-│       │   ├── taipei-family-request.json
-│       │   ├── taipei-family-3days.json
-│       │   ├── taipei-family-3days.html
-│       │   ├── taipei-family-3days.md
-│       │   └── pingtung-kenting-weekend-trip.md
 │       ├── references/
-│       │   ├── execution-contract.md
-│       │   ├── conversation-guide.md
-│       │   ├── output-formats.md
-│       │   └── taiwan-data-sources.md
+│       │   └── art-direction.md
 │       └── scripts/
-│           ├── format-json.sh
-│           ├── format-html.sh
-│           ├── format-markdown.sh
-│           └── lib/
-│               ├── common.sh
-│               ├── itinerary.jq
-│               ├── route-map.jq
-│               └── themes.jq
-└── README.md
+│           └── check-html.sh
+├── README.md
+├── README.zh-TW.md
+├── README.ja.md
+└── README.ko.md
 ```
 
-## 安裝
+## Installation
 
-### 使用 Skill Linker
+### Using Skill Linker
 
 ```bash
 npx skill-linker --from https://github.com/raybird/travel-skill
 ```
 
-或已下載到本機：
+Or from a local clone:
 
 ```bash
-npx skill-linker ./travel-skill
+npx skill-linker ./travel-skills
 ```
 
-Skill Linker 會偵測 `skills` 目錄並讓你選擇要安裝到哪個 Agent。
+Skill Linker detects the `skills` directory and lets you choose which Agent to install into.
 
-## 🚀 互動使用
+## 💡 Everyday Scenarios (Which Skill to Use?)
 
-例如：
+Just talk to your Agent in plain language:
 
-> 「一家五口從台中去台北玩三天，最後一天 17:30 前一定要回台中，幫我做有雨備的手機行程。」
+1. **Planning a practical trip to use on the road → `travel-plan`**
+   > "Plan a 3-day family trip for 5 from Taichung to Taipei. Dad is driving, our youngest gets tired in the afternoon, and we must be home by 17:30 on Day 3. Give me a mobile HTML itinerary with rain plans."
+   - Generates a **Utility Mobile HTML** (large type, Day tabs, sunny/rain toggle, swimlane route map, Google Maps links) built for reliable offline use while traveling.
 
-Agent 會依 `SKILL.md` 與 execution contract 收集需求、查證資料、建立 canonical itinerary、驗證，再產生輸出。
+2. **Adjusting plans mid-trip or before departure → `travel-plan`**
+   > "Forecast says heavy rain on Day 2 afternoon—swap the outdoor stops to indoor options and move dinner 30 minutes earlier."
+   - Updates the single canonical JSON, logs a clear revision note, and re-renders HTML/Markdown cleanly without breaking the rest of the trip.
 
-## 🤖 Batch 使用
+3. **Creating a vivid showcase page to share with companions → `travel-editorial`**
+   > "Turn this itinerary into an autumn travel-magazine / notebook-style webpage I can share in our family chat!"
+   - Reads the same validated JSON and designs a bespoke layout, hero, and visual mood while guaranteeing every stop, rain plan, and `to_verify` note stays intact.
 
-`examples/taipei-family-request.json` 示範完整 request。Batch agent 應依 `result.schema.json` 回傳穩定狀態：
+4. **Planning trips in another language or country → Multilingual (`zh-TW` / `en` / `ja` / `ko`)**
+   > "Plan a 4-day Kyoto autumn trip in English with rail lines and rain backups."
+   > "ソウル3泊4日のカフェ＆ショッピング旅行を日本語で計画して。"
+   - Automatically matches your conversation language across dates, durations, transport labels, typography, and share controls.
+
+## 🚀 Interactive Usage
+
+Example:
+
+> "Plan a 3-day family trip for 5 people from Taichung to Taipei. We must be back in Taichung by 17:30 on Day 3. Please include rain plans and generate a mobile HTML itinerary."
+
+The Agent follows `SKILL.md` and the execution contract to gather requirements, verify external facts, build a canonical itinerary JSON (with `trip.locale` matching your language), validate it, and render the requested artifacts.
+
+## 🤖 Batch Usage
+
+See `examples/taipei-family-request.json` for a complete request. Batch agents return a stable envelope matching `result.schema.json`:
 
 ```json
 {
@@ -108,7 +129,7 @@ Agent 會依 `SKILL.md` 與 execution contract 收集需求、查證資料、建
 }
 ```
 
-若缺必要輸入，回傳 `needs_input` 與 `missing_fields`；外部資訊不足時回 `needs_research`；strict validation 未通過則回 `invalid` 與 `issues`。
+Missing hard requirements return `needs_input` with `missing_fields`; insufficient external facts return `needs_research`; strict validation failures return `invalid` with `issues`.
 
 ## ⚙️ Reproducible Pipeline
 
@@ -119,7 +140,7 @@ skills/travel-plan/scripts/format-json.sh \
   itinerary.json normalized.json
 ```
 
-有 semantic 問題時會印 warning，但仍可繼續做互動草稿。
+Prints semantic warnings while still allowing interactive drafts.
 
 ### Final / CI
 
@@ -134,11 +155,9 @@ skills/travel-plan/scripts/format-markdown.sh \
   normalized.json itinerary.md
 ```
 
-`--strict` 有 semantic 問題時會 exit `2`，並在驗證失敗時避免覆寫 publishable output。
+`--strict` exits with code `2` on semantic issues and refuses to overwrite publishable output.
 
-### 固定 publication timestamp
-
-如果需要 timestamp，又希望結果可 replay：
+### Caller-Controlled Publication Timestamp
 
 ```bash
 skills/travel-plan/scripts/format-json.sh --strict \
@@ -146,51 +165,45 @@ skills/travel-plan/scripts/format-json.sh --strict \
   itinerary.json normalized.json
 ```
 
-預設不會使用目前系統時間。`--stamp-now` 僅適合明確不要求 byte-reproducible 的發布流程。
+Wall-clock time is never injected by default. Use `--stamp-now` only when byte-reproducibility is not required.
 
-## 🧪 驗證
+## 🧪 Validation
 
 ```bash
 bash skills/travel-plan/validate.sh
+bash skills/travel-editorial/validate.sh
 ```
 
-validator 會檢查：
+The validator checks:
 
-- Skill / reference / schema 結構
-- JSON schema 檔是否為合法 JSON
-- golden example 是否通過 strict semantic validation
-- 同一 canonical input 連跑兩次是否 byte-stable
-- caller-controlled timestamp
-- strict failure 是否阻止覆寫 output
-- Markdown / HTML renderer 是否仍與 golden files 一致
-- 路線圖每天一條泳道、每個 segment 一個節點，且都對得到清單卡片
-- HTML escaping 與 unsafe URL 過濾
-- 每組配色主題的文字對比 ≥ 4.5:1、schema 列舉與主題表一致、未知主題退回預設
+- Skill, reference, and schema structure
+- JSON schema syntax
+- Strict semantic validation on the golden example
+- Byte-stability across repeated runs on the same canonical input
+- Caller-controlled timestamp preservation
+- Strict failure protection against overwriting output
+- Golden-file parity for Markdown and HTML renderers
+- Route-map coverage (one lane per day, one node per segment, each linked to its list card)
+- HTML escaping and unsafe URL filtering
+- Color theme contrast (≥ 4.5:1), schema enum parity, and fallback behavior
+- Localization key completeness across `zh-TW`, `en`, `ja`, and `ko`, schema enum parity, `<html lang>` output, and unknown-locale fallback
 
-GitHub Actions 也會執行相同 validator。
+GitHub Actions runs the same validator on CI.
 
-## 即時資料與「可重複」的界線
+## Live Data vs. Reproducibility
 
-天氣、營業時間、票價、交通與臨時休館本來就會改變，因此不能假裝「今天重新查網路」一定會得到與上次相同的結果。
+Weather, opening hours, ticket prices, traffic, and temporary closures change over time, so re-querying the web will not always return identical facts.
 
-本專案採用的界線是：
+This project draws a clear boundary:
 
-1. `live` research 可以取得最新資料；
-2. 每個外部事實記錄來源與查證日期；
-3. 一旦 canonical itinerary / evidence 固定，後面的 normalize、validate、render 必須 deterministic；
-4. 要重播既有版本時使用 snapshot，不偷偷更新外部資料；
-5. 要更新真實世界資訊時，視為新 revision，重新 research 並記錄 `changes`。
+1. `live` research fetches current facts;
+2. Every confirmed external fact records its source URL and check date;
+3. Once canonical itinerary and evidence are fixed, normalization, validation, and rendering are strictly deterministic;
+4. Replaying an existing version uses `snapshot` without silently refreshing external data;
+5. Refreshing real-world facts creates a new revision with `changes` entries.
 
-完整定義見 `skills/travel-plan/references/execution-contract.md`。
-
-## 輸出範例
-
-- `skills/travel-plan/examples/taipei-family-request.json`
-- `skills/travel-plan/examples/taipei-family-3days.json`
-- `skills/travel-plan/examples/taipei-family-3days.html`
-- `skills/travel-plan/examples/taipei-family-3days.md`
-- `skills/travel-plan/examples/pingtung-kenting-weekend-trip.md`
+See `skills/travel-plan/references/execution-contract.md` for full details.
 
 ---
 
-*Travel Skills Project — executable, testable travel planning for AI Agents.*
+*Travel Skills Project — executable, testable, multilingual travel planning for AI Agents.*
