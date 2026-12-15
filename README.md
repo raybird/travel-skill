@@ -4,6 +4,27 @@
 
 A Travel Skill Library built for AI Agents. Its core skill, `travel-plan`, provides a verifiable, reproducible, and multilingual (`zh-TW` / `en` / `ja` / `ko`) execution contract shared by Agents, CLIs, and CI pipelines—working for any destination, with built-in Taiwan official data source references.
 
+## 💡 Everyday Scenarios (Which Skill to Use?)
+
+Just talk to your Agent in plain language:
+
+1. **Planning a practical trip to use on the road → `travel-plan`**
+   > "Plan a 3-day family trip for 5 from Taichung to Taipei. Dad is driving, our youngest gets tired in the afternoon, and we must be home by 17:30 on Day 3. Give me a mobile HTML itinerary with rain plans."
+   - Generates a **Utility Mobile HTML** (large type, Day tabs, sunny/rain toggle, swimlane route map, Google Maps links) built for reliable offline use while traveling.
+
+2. **Adjusting plans mid-trip or before departure → `travel-plan`**
+   > "Forecast says heavy rain on Day 2 afternoon—swap the outdoor stops to indoor options and move dinner 30 minutes earlier."
+   - Updates the single canonical JSON, logs a clear revision note, and re-renders HTML/Markdown cleanly without breaking the rest of the trip.
+
+3. **Creating a vivid showcase page to share with companions → `travel-editorial`**
+   > "Turn this itinerary into an autumn travel-magazine / notebook-style webpage I can share in our family chat!"
+   - Reads the same validated JSON and designs a bespoke layout, hero, and visual mood while guaranteeing every stop, rain plan, and `to_verify` note stays intact.
+
+4. **Planning trips in another language or country → Multilingual (`zh-TW` / `en` / `ja` / `ko`)**
+   > "Plan a 4-day Kyoto autumn trip in English with rail lines and rain backups."
+   > "ソウル3泊4日のカフェ＆ショッピング旅行を日本語で計画して。"
+   - Automatically matches your conversation language across dates, durations, transport labels, typography, and share controls.
+
 ## 🗺️ Travel Plan
 
 `skills/travel-plan` is currently at **v1.5.0**.
@@ -87,27 +108,6 @@ npx skill-linker ./travel-skills
 ```
 
 Skill Linker detects the `skills` directory and lets you choose which Agent to install into.
-
-## 💡 Everyday Scenarios (Which Skill to Use?)
-
-Just talk to your Agent in plain language:
-
-1. **Planning a practical trip to use on the road → `travel-plan`**
-   > "Plan a 3-day family trip for 5 from Taichung to Taipei. Dad is driving, our youngest gets tired in the afternoon, and we must be home by 17:30 on Day 3. Give me a mobile HTML itinerary with rain plans."
-   - Generates a **Utility Mobile HTML** (large type, Day tabs, sunny/rain toggle, swimlane route map, Google Maps links) built for reliable offline use while traveling.
-
-2. **Adjusting plans mid-trip or before departure → `travel-plan`**
-   > "Forecast says heavy rain on Day 2 afternoon—swap the outdoor stops to indoor options and move dinner 30 minutes earlier."
-   - Updates the single canonical JSON, logs a clear revision note, and re-renders HTML/Markdown cleanly without breaking the rest of the trip.
-
-3. **Creating a vivid showcase page to share with companions → `travel-editorial`**
-   > "Turn this itinerary into an autumn travel-magazine / notebook-style webpage I can share in our family chat!"
-   - Reads the same validated JSON and designs a bespoke layout, hero, and visual mood while guaranteeing every stop, rain plan, and `to_verify` note stays intact.
-
-4. **Planning trips in another language or country → Multilingual (`zh-TW` / `en` / `ja` / `ko`)**
-   > "Plan a 4-day Kyoto autumn trip in English with rail lines and rain backups."
-   > "ソウル3泊4日のカフェ＆ショッピング旅行を日本語で計画して。"
-   - Automatically matches your conversation language across dates, durations, transport labels, typography, and share controls.
 
 ## 🚀 Interactive Usage
 
