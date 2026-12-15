@@ -15,26 +15,61 @@ def default_theme: "coral";
 def themes: {
     coral: {
         label: "珊瑚紅", fits: "城市漫遊、親子、美食（預設）",
+        labels: { "zh-TW": "珊瑚紅", "en": "Coral", "ja": "コーラル", "ko": "코랄" },
+        fits_i18n: {
+            "zh-TW": "城市漫遊、親子、美食（預設）",
+            "en": "City walks, family, food (default)",
+            "ja": "街歩き・家族旅行・グルメ（デフォルト）",
+            "ko": "도시 산책, 가족 여행, 미식 (기본)"
+        },
         accent: "#FF6B6B", strong: "#D14343", header: ["#C53A3A", "#D14343"],
         on_dark: "#FF8A8A", chrome: ["#FF6B6B", "#C53A3A"]
     },
     ocean: {
         label: "海洋藍", fits: "海邊、離島、水族館、夏季",
+        labels: { "zh-TW": "海洋藍", "en": "Ocean Blue", "ja": "オーシャンブルー", "ko": "오션 블루" },
+        fits_i18n: {
+            "zh-TW": "海邊、離島、水族館、夏季",
+            "en": "Coast, islands, aquariums, summer",
+            "ja": "海辺・離島・水族館・夏",
+            "ko": "해변, 섬, 아쿠아리움, 여름"
+        },
         accent: "#3B9EDB", strong: "#1F65B0", header: ["#17599E", "#1F65B0"],
         on_dark: "#7CC0F5", chrome: ["#1F65B0", "#17599E"]
     },
     forest: {
         label: "森林綠", fits: "山林、步道、茶園、森林遊樂區",
+        labels: { "zh-TW": "森林綠", "en": "Forest Green", "ja": "フォレストグリーン", "ko": "포레스트 그린" },
+        fits_i18n: {
+            "zh-TW": "山林、步道、茶園、森林遊樂區",
+            "en": "Mountains, trails, tea plantations, nature",
+            "ja": "山林・ハイキング・茶畑・自然公園",
+            "ko": "산림, 트레일, 다원, 자연 공원"
+        },
         accent: "#5BAA6A", strong: "#2F7A3E", header: ["#276A35", "#2F7A3E"],
         on_dark: "#86D19A", chrome: ["#2F7A3E", "#276A35"]
     },
     amber: {
         label: "暖琥珀", fits: "溫泉、秋冬、老街古蹟、咖啡",
+        labels: { "zh-TW": "暖琥珀", "en": "Warm Amber", "ja": "ウォームアンバー", "ko": "웜 앰버" },
+        fits_i18n: {
+            "zh-TW": "溫泉、秋冬、老街古蹟、咖啡",
+            "en": "Hot springs, autumn/winter, historic streets, cafes",
+            "ja": "温泉・秋冬・古い町並み・カフェ",
+            "ko": "온천, 가을/겨울, 옛 거리, 카페"
+        },
         accent: "#F0A04B", strong: "#A65A10", header: ["#924E0D", "#A65A10"],
         on_dark: "#F8BB6E", chrome: ["#A65A10", "#924E0D"]
     },
     festival: {
         label: "節慶紫", fits: "夜市、燈會、節慶、夜間活動",
+        labels: { "zh-TW": "節慶紫", "en": "Festival Purple", "ja": "フェスティバルパープル", "ko": "페스티벌 퍼플" },
+        fits_i18n: {
+            "zh-TW": "夜市、燈會、節慶、夜間活動",
+            "en": "Night markets, lantern festivals, nightlife",
+            "ja": "夜市・ランタン祭り・イベント・夜の散策",
+            "ko": "야시장, 등불 축제, 페스티벌, 야간 활동"
+        },
         accent: "#B36BE0", strong: "#8A3FB8", header: ["#7A33A6", "#8A3FB8"],
         on_dark: "#CFA2F2", chrome: ["#8A3FB8", "#7A33A6"]
     }

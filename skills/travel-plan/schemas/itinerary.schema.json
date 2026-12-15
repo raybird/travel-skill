@@ -108,6 +108,7 @@
         "date": { "type": "string", "format": "date" },
         "starting_point": { "type": "string" },
         "transportation": { "type": "string" },
+        "locale": { "enum": ["zh-TW", "en", "ja", "ko"], "description": "Output language for rendered artifacts; see scripts/lib/i18n.jq. Omitted means zh-TW." },
         "theme": { "enum": ["coral", "ocean", "forest", "amber", "festival"], "description": "Mobile HTML color theme; see scripts/lib/themes.jq. Omitted means coral." }
       },
       "additionalProperties": true

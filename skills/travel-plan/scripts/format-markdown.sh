@@ -11,73 +11,93 @@ source "$(dirname "$0")/lib/common.sh"
 
 JQ_PROGRAM=$(cat << 'JQ'
 include "itinerary";
+include "i18n";
 
 # Table cells: escape pipes, keep line breaks as <br>
 def cell: tostring | gsub("\\|"; "\\|") | gsub("\n"; "<br>");
 
 def bucket: ((.time | minutes_of_day) // 0) as $m | if $m < 11 * 60 then 0 elif $m < 14 * 60 then 1 else 2 end;
 
-def bucket_title: ["上午 (Morning)", "中途 (Midday)", "下午 (Afternoon)"][.];
+def bucket_title($loc): t($loc; "md_buckets")[.];
 
-def transit_text:
+def transit_text($loc):
     .transit as $transit
     | select($transit)
     | [
-        ($transit.mode | select(.) | mode_label),
-        ([($transit.lines // [])[] | line_name] | select(length > 0) | join("→")),
-        ($transit.duration_minutes | duration_text | select(.) | "約 \(.)"),
+        ($transit.mode | select(.) | mode_label($loc)),
+        ([($transit.lines // [])[] | line_name($loc)] | select(length > 0) | join("→")),
+        ($transit.duration_minutes | approx_duration($loc)),
         $transit.summary,
-        ($transit.call_at | select(.) | "\(.) 叫車")
+        ($transit.call_at | select(.) | fmt($loc; "call_at"; { time: . }))
       ]
-    | map(select(present)) | join("｜");
+    | map(select(present)) | join(t($loc; "pipe_sep"));
 
-def details($travelers):
+def details($travelers; $loc):
     . as $segment
     | [
         .notes,
-        (transit_text),
+        (transit_text($loc)),
         ((.tips // []) | select(length > 0) | "・" + join("<br>・")),
-        (.buffer_minutes | duration_text | select(.) | "⏳ 已預留 \(.)排隊／等候\(if $segment.buffer_notes then "：\($segment.buffer_notes)" else "" end)"),
-        ($travelers[] | select($segment.highlights[.id]? != null) | "\(member_label)：\($segment.highlights[.id])"),
-        (.to_verify | select(present) | "⚠️ 待確認：\(.)"),
-        (.reason | select(present) | "💡 切換原因：\(.)")
+        (.buffer_minutes | duration_text($loc) | select(.) |
+            if $segment.buffer_notes then
+                fmt($loc; "buffer_text_notes"; { dur: ., notes: $segment.buffer_notes })
+            else
+                fmt($loc; "buffer_text"; { dur: . })
+            end),
+        ($travelers[] | select($segment.highlights[.id]? != null) | "\(member_label)\(t($loc; "colon"))\($segment.highlights[.id])"),
+        (.to_verify | select(present) | "\(t($loc; "to_verify_prefix"))\(.)"),
+        (.reason | select(present) | "\(t($loc; "reason_prefix"))\(.)")
       ]
     | map(select(present)) | join("\n");
 
-def segment_row($travelers; $with_rain):
+def segment_row($travelers; $with_rain; $loc):
     [
         (.time // ""),
-        ((type_tag | select(.) | "\(.[0])｜") // "") + (.name // ""),
-        details($travelers)
+        ((type_tag($loc) | select(.) | "\(.[0])\(t($loc; "pipe_sep"))") // "") + (.name // ""),
+        details($travelers; $loc)
     ]
     + (if $with_rain then
-        [ .rain_plan | if . then "**\(.name // "")**" + ([details($travelers)] | map(select(present) | "\n" + .) | join("")) else "—" end ]
+        [ .rain_plan | if . then "**\(.name // "")**" + ([details($travelers; $loc)] | map(select(present) | "\n" + .) | join("")) else "—" end ]
        else [] end)
     | map(cell) | "| " + join(" | ") + " |";
 
-def day_section($trip):
+def md_weather_line($loc):
+    select(.)
+    | "> 🌦️ \(.summary // "")"
+      + (if .temperature then " · \(.temperature)" else "" end)
+      + (if .rain_chance != null then " · \(fmt($loc; "rain_chance"; { pct: .rain_chance }))" else "" end)
+      + (if .source then
+            if .checked_at then
+                fmt($loc; "md_weather_source_checked"; { source: .source, date: .checked_at })
+            else
+                fmt($loc; "md_weather_source"; { source: .source })
+            end
+         else "" end)
+      + "\n";
+
+def day_section($trip; $loc):
     . as $day
     | ([.segments[] | select(.rain_plan)] | length > 0) as $with_rain
     | [
-        "## Day \(.day): \(.title // "Day \(.day)")\(if .date then " · \(.date | short_date)" else "" end)",
+        "## Day \(.day): \(.title // "Day \(.day)")\(if .date then " · \(.date | short_date($loc))" else "" end)",
         "",
-        (.weather | select(.) | "> 🌦️ \(.summary // "")\(if .temperature then " · \(.temperature)" else "" end)\(if .rain_chance != null then " · 降雨 \(.rain_chance)%" else "" end)\(if .source then "（\(.source)\(if .checked_at then "，\(.checked_at) 查詢" else "" end)）" else "" end)\n"),
-        ($trip.changes[] | select(.day == $day.day) | "> ✅ **修正：\(.title // "")**\(if .detail then " — \(.detail)" else "" end)\n"),
-        ($trip.constraints[] | select(.day == $day.day) | "> ⏰ **固定時間：\(.time // "") \(constraint_label)**\(if .description then " — \(.description)" else "" end)\n"),
+        (.weather | md_weather_line($loc)),
+        ($trip.changes[] | select(.day == $day.day) | "> \(fmt($loc; "md_change_prefix"; { title: (.title // "") }))\(if .detail then " — \(.detail)" else "" end)\n"),
+        ($trip.constraints[] | select(.day == $day.day) | "> \(fmt($loc; "md_constraint_prefix"; { text: constraint_text($loc; .time // "") }))\(if .description then " — \(.description)" else "" end)\n"),
         (
             .segments | group_by(bucket)[]
-            | "### \(.[0] | bucket | bucket_title)",
-              "| 時間 | 項目 | 說明 |\(if $with_rain then " ⛈️ 雨備 |" else "" end)",
+            | "### \(.[0] | bucket | bucket_title($loc))",
+              "| \(t($loc; "md_col_time")) | \(t($loc; "md_col_item")) | \(t($loc; "md_col_notes")) |\(if $with_rain then " \(t($loc; "md_col_rain")) |" else "" end)",
               "|------|------|------|\(if $with_rain then "------|" else "" end)",
-              (.[] | segment_row($trip.travelers; $with_rain)),
+              (.[] | segment_row($trip.travelers; $with_rain; $loc)),
               ""
         ),
-        (.travel_notes | select(present) | "交通說明：\(.)\n"),
+        (.travel_notes | select(present) | "\(t($loc; "md_travel_notes"))\(.)\n"),
         (
             [.segments[] | (., .rain_plan // empty) | (.sources // [])[] | select(.url | is_safe_url)]
             | unique_by(.url)
             | select(length > 0)
-            | "**資料來源**", (.[] | "- [\(.title // .url)](\(.url))\(if .checked_at then "（\(.checked_at) 查證）" else "" end)"), ""
+            | "**\(t($loc; "section_sources"))**", (.[] | "- [\(.title // .url)](\(.url))\(if .checked_at then fmt($loc; "source_checked"; { date: .checked_at }) else "" end)"), ""
         ),
         "---",
         ""
@@ -86,55 +106,51 @@ def day_section($trip):
 
 normalize
 | . as $trip
-| (.summary.notes // [
-    "出發前請再次確認景點開放時間",
-    "建議攜帶防曬用品及雨具",
-    "交通資訊僅供參考，實際路況可能不同",
-    "餐廳建議可事先訂位以確保有位"
-  ]) as $tips
+| locale_id as $loc
+| (.summary.notes // t($loc; "default_tips_md")) as $tips
 | [
     "# \(.trip.name)",
     "",
     "> " + ([
-        "\(.trip.duration_days)天",
-        (.trip.date | select(present) | short_date),
-        (.trip.starting_point | select(present) | "\(.)出發"),
+        (.trip.duration_days | trip_days_text($loc)),
+        (.trip.date | select(present) | short_date($loc)),
+        (.trip.starting_point | select(present) | fmt($loc; "depart_from"; { place: . })),
         (.trip.transportation | select(present))
       ] | join(" · ")),
     "",
     (select((.travelers | length) > 0)
-        | "## 同行成員", "",
-          "| 成員 | 說明 | 興趣 | 需要留意 |",
+        | "## \(t($loc; "section_travelers"))", "",
+          "| \(t($loc; "md_col_member")) | \(t($loc; "md_col_profile")) | \(t($loc; "label_interests")) | \(t($loc; "label_needs")) |",
           "|------|------|------|------|",
-          (.travelers[] | [member_label, (.profile // ""), ((.interests // []) | join("、")), ((.needs // []) | join("、"))] | map(cell) | "| " + join(" | ") + " |"),
+          (.travelers[] | [member_label, (.profile // ""), ((.interests // []) | join(t($loc; "list_sep"))), ((.needs // []) | join(t($loc; "list_sep")))] | map(cell) | "| " + join(" | ") + " |"),
           ""),
     (select((.lodging | length) > 0)
-        | "## 住宿", "",
+        | "## \(t($loc; "section_lodging"))", "",
           (.lodging[]
-            | "- **\(.name // "")**\(if (.nights // []) | length > 0 then "（第 \(.nights | map(tostring) | join("、")) 晚）" else "" end)"
-              + ([(.check_in | select(.) | "入住 \(.)"), (.check_out | select(.) | "退房 \(.)")] | if length > 0 then "　" + join("／") else "" end),
-              (.address | select(present) | "  - 地址：\(.)"),
-              (.parking | select(present) | "  - 停車：\(.)"),
+            | "- **\(.name // "")**\(if (.nights // []) | length > 0 then " (\(fmt($loc; "lodging_nights"; { nights: (.nights | map(tostring) | join(t($loc; "list_sep"))) }))" + ")" else "" end)"
+              + ([(.check_in | select(.) | fmt($loc; "check_in"; { time: . })), (.check_out | select(.) | fmt($loc; "check_out"; { time: . }))] | if length > 0 then "  " + join(t($loc; "check_sep_md")) else "" end),
+              (.address | select(present) | "  - \(t($loc; "label_address"))\(t($loc; "colon"))\(.)"),
+              (.parking | select(present) | "  - \(t($loc; "label_parking"))\(t($loc; "colon"))\(.)"),
               ((.notes // [])[] | "  - \(.)")),
           ""),
     (select((.constraints | length) > 0)
-        | "## 固定時間點", "",
-          (.constraints[] | "- Day \(.day) \(.time // "") \(constraint_label)\(if .description then "：\(.description)" else "" end)"),
+        | "## \(t($loc; "section_constraints"))", "",
+          (.constraints[] | "- Day \(.day) \(constraint_text($loc; .time // ""))\(if .description then "\(t($loc; "colon"))\(.description)" else "" end)"),
           ""),
     (select([.changes[] | select(.day == null)] | length > 0)
-        | "## 修正重點", "",
-          (.changes[] | select(.day == null) | "- ✅ **\(.title // "")**\(if .detail then "：\(.detail)" else "" end)"),
+        | "## \(t($loc; "section_changes"))", "",
+          (.changes[] | select(.day == null) | "- ✅ **\(.title // "")**\(if .detail then "\(t($loc; "colon"))\(.detail)" else "" end)"),
           ""),
     "---",
     "",
-    (.itinerary[] | day_section($trip)),
-    "## 旅遊注意事項 (Travel Tips)",
+    (.itinerary[] | day_section($trip; $loc)),
+    "## \(t($loc; "section_tips"))",
     "",
     ($tips[] | "- \(.)"),
     "",
     "---",
     "",
-    "*此行程由 Travel Plan Agent 產生*",
+    "*\(t($loc; "footer_text"))*",
     ""
   ]
 | join("\n")
@@ -149,6 +165,7 @@ usage() {
     echo "  output.md    Output Markdown file (default: stdout)"
     echo ""
     echo "Input JSON follows the schema in references/output-formats.md."
+    echo "trip.locale picks the output language (zh-TW, en, ja, ko; default: zh-TW)."
     echo ""
     echo "Examples:"
     echo "  $0 itinerary.json plan.md"

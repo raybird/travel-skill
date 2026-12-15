@@ -1,6 +1,16 @@
 # Taiwan Tourism Data Sources
 
-This document lists the available data sources for Taiwan travel information that can be used with the Travel Plan agent.
+This document lists official data sources for Taiwan travel information when the trip destination is Taiwan. For destinations outside Taiwan, prefer official national/city tourism boards, transit operators, and weather agencies.
+
+## Multilingual Official Portals (EN / JA / KO / zh-TW)
+
+When planning Taiwan trips for non-Chinese speakers, cite official pages matching `trip.locale` where available:
+
+- **Tourism Administration, MOTC**: `https://www.taiwan.net.tw/` (zh-TW), `https://eng.taiwan.net.tw/` (en), `https://jp.taiwan.net.tw/` (ja), `https://www.taiwantour.or.kr/` (ko)
+- **Taipei Travel**: `https://www.travel.taipei/zh-tw`, `/en`, `/ja`, `/ko`
+- **Taipei Metro**: `https://www.metro.taipei/` (zh-TW), `https://english.metro.taipei/` (en)
+- **Taiwan High Speed Rail (THSR)**: `https://www.thsrc.com.tw/` (zh-TW), `https://en.thsrc.com.tw/` (en)
+- **Central Weather Administration (CWA)**: `https://www.cwa.gov.tw/V8/C/` (zh-TW), `https://www.cwa.gov.tw/V8/E/` (en)
 
 ## Government Open Data Platforms
 

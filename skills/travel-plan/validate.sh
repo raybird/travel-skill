@@ -62,7 +62,7 @@ for script in format-markdown.sh format-json.sh format-html.sh; do
         fail "$script not found"
     fi
 done
-for lib in common.sh itinerary.jq route-map.jq; do
+for lib in common.sh i18n.jq itinerary.jq route-map.jq themes.jq; do
     if [[ -f "$SKILL_DIR/scripts/lib/$lib" ]]; then
         echo "  ✅ lib/$lib exists"
     else
@@ -163,7 +163,7 @@ JSON
     fi
 
     if "$SKILL_DIR/scripts/format-html.sh" "$EXAMPLE.json" "$TMP_DIR/example.html"; then
-        if grep -q "{{[A-Z_]*}}" "$TMP_DIR/example.html"; then
+        if grep -q "{{[A-Z0-9_]*}}" "$TMP_DIR/example.html"; then
             fail "format-html.sh left unfilled placeholders"
         else
             echo "  ✅ format-html.sh: all placeholders filled"
@@ -247,6 +247,57 @@ JSON
         echo "  ✅ every theme renders its tokens; an unknown theme falls back to coral"
     else
         fail "format-html.sh theme rendering"
+    fi
+
+    # Localization: one table (scripts/lib/i18n.jq) drives HTML, Markdown, route map and schemas.
+    locale_ids=$(jq -L "$LIB" -c -n 'include "i18n"; locale_ids')
+    missing_i18n=$(jq -L "$LIB" -r -n 'include "i18n"; i18n_missing_keys')
+    if [[ -z "$missing_i18n" ]]; then
+        echo "  ✅ every locale ($locale_ids) has a complete translation table"
+    else
+        fail "missing i18n keys: $(echo "$missing_i18n" | paste -sd ';' -)"
+    fi
+
+    if [[ $(jq -c '.properties.trip.properties.locale.enum' "$SKILL_DIR/schemas/itinerary.schema.json") == "$locale_ids" \
+        && $(jq -c '.properties.preferences.properties.locale.enum' "$SKILL_DIR/schemas/request.schema.json") == "$locale_ids" ]]; then
+        echo "  ✅ schema locale enums match scripts/lib/i18n.jq"
+    else
+        fail "locale enums in itinerary/request schemas do not match scripts/lib/i18n.jq ($locale_ids)"
+    fi
+
+    locales_ok=true
+    for loc in $(echo "$locale_ids" | jq -r '.[]') unknown-locale; do
+        expected_loc=$loc
+        [[ "$loc" == unknown-locale ]] && expected_loc="zh-TW"
+        jq --arg loc "$loc" '.trip.locale = $loc' "$EXAMPLE.json" \
+            | "$SKILL_DIR/scripts/format-html.sh" > "$TMP_DIR/loc-$loc.html"
+        jq --arg loc "$loc" '.trip.locale = $loc' "$EXAMPLE.json" \
+            | "$SKILL_DIR/scripts/format-markdown.sh" > "$TMP_DIR/loc-$loc.md"
+        if ! grep -q "<html lang=\"$expected_loc\"" "$TMP_DIR/loc-$loc.html" \
+            || grep -q "{{[A-Z0-9_]*}}" "$TMP_DIR/loc-$loc.html" \
+            || [[ ! -s "$TMP_DIR/loc-$loc.md" ]]; then
+            locales_ok=false
+            echo "  ❌ locale $loc did not render cleanly as $expected_loc"
+        fi
+    done
+    if $locales_ok; then
+        echo "  ✅ every locale renders HTML & Markdown cleanly; an unknown locale falls back to zh-TW"
+    else
+        fail "multilingual rendering check"
+    fi
+
+    # Strict validation rejects unknown locale, and explicit transit line objects bypass Taipei defaults.
+    if jq '.trip.locale = "xx-YY"' "$EXAMPLE.json" | "$SKILL_DIR/scripts/format-json.sh" --strict >/dev/null 2>&1; then
+        fail "strict mode accepted an unknown trip.locale"
+    else
+        echo "  ✅ strict mode rejects unknown trip.locale"
+    fi
+
+    if echo '{"trip":{"name":"Tokyo Walk","locale":"en","duration_days":1},"itinerary":[{"day":1,"segments":[{"time":"09:00","type":"attraction","name":"Asakusa","transit":{"mode":"mrt","lines":[{"code":"G","name":"Ginza Line"}]}}]}]}' \
+        | "$SKILL_DIR/scripts/format-html.sh" | grep -q "Ginza Line"; then
+        echo "  ✅ explicit transit line objects render verbatim for non-Taipei destinations"
+    else
+        fail "explicit transit line object did not render verbatim"
     fi
 fi
 

@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="zh-TW" data-theme="{{THEME}}">
+<html lang="{{LANG}}" data-theme="{{THEME}}">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
@@ -26,15 +26,15 @@
         </div>
     </header>
 
-    <nav class="trip-nav" aria-label="行程導覽">
+    <nav class="trip-nav" aria-label="{{NAV_ARIA}}">
         <div class="nav-inner">
             <div class="day-tabs" role="tablist">
                 {{DAY_TABS}}
             </div>
             {{PLAN_TOGGLE}}
-            <div class="layout-toggle" role="group" aria-label="版面">
-                <button type="button" class="layout-btn" data-layout="list" aria-pressed="true">📋 清單</button>
-                <button type="button" class="layout-btn" data-layout="map" aria-pressed="false">🗺️ 路線圖</button>
+            <div class="layout-toggle" role="group" aria-label="{{LAYOUT_ARIA}}">
+                <button type="button" class="layout-btn" data-layout="list" aria-pressed="true">{{LAYOUT_LIST}}</button>
+                <button type="button" class="layout-btn" data-layout="map" aria-pressed="false">{{LAYOUT_MAP}}</button>
             </div>
         </div>
     </nav>
@@ -46,12 +46,12 @@
 
         <section class="day-panel info-panel" id="info" role="tabpanel" aria-labelledby="tab-info">
             <div class="day-header">
-                <span class="day-badge">須知</span>
-                <h2 class="day-title">行前須知</h2>
+                <span class="day-badge">{{INFO_BADGE}}</span>
+                <h2 class="day-title">{{INFO_TITLE}}</h2>
             </div>
             {{OVERVIEW}}
             <section class="info-card tips-section">
-                <h2>旅遊注意事項</h2>
+                <h2>{{TIPS_TITLE}}</h2>
                 <ul class="tips-list">
                     {{TRAVEL_TIPS}}
                 </ul>
@@ -59,18 +59,19 @@
         </section>
 
         <section class="actions-section">
-            <button type="button" class="btn btn-primary" onclick="copyAll()">複製全部行程</button>
-            <button type="button" class="btn btn-secondary" onclick="shareViaLINE()">分享到 LINE</button>
+            <button type="button" class="btn btn-primary" onclick="copyAll()">{{BTN_COPY}}</button>
+            <button type="button" class="btn btn-secondary" onclick="shareItinerary()">{{BTN_SHARE}}</button>
         </section>
     </main>
 
     <footer class="footer">
-        <p>此行程由 Travel Plan Agent 產生</p>
+        <p>{{FOOTER_TEXT}}</p>
     </footer>
 
     <script>
         const tripName = {{TRIP_NAME_JSON}};
         const tripDate = {{DATE_JSON}};
+        const i18n = {{I18N_JSON}};
         const root = document.documentElement;
         const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 
@@ -85,16 +86,30 @@
             const content = document.querySelector('main').innerText;
             root.classList.add('js');
             navigator.clipboard.writeText(content).then(() => {
-                alert('已複製到剪貼簿！');
+                alert(i18n.copied);
             }).catch(() => {
-                alert('複製失敗，請手動複製');
+                alert(i18n.copy_failed);
             });
         }
 
-        function shareViaLINE() {
-            const url = encodeURIComponent(window.location.href);
-            const text = encodeURIComponent(tripName + '\n' + tripDate + '\n查看完整行程：');
-            window.open('https://line.me/R/msg/text/?' + text + '%20' + url, '_blank', 'noopener');
+        function shareItinerary() {
+            const href = window.location.href;
+            const summary = [tripName, tripDate].filter(Boolean).join('\n');
+            if (i18n.share_mode === 'line') {
+                const url = encodeURIComponent(href);
+                const text = encodeURIComponent(summary + '\n' + i18n.share_prefix);
+                window.open('https://line.me/R/msg/text/?' + text + '%20' + url, '_blank', 'noopener');
+                return;
+            }
+            if (navigator.share) {
+                navigator.share({ title: tripName, text: summary, url: href }).catch(() => {});
+                return;
+            }
+            navigator.clipboard.writeText(summary + '\n' + i18n.share_prefix + href).then(() => {
+                alert(i18n.share_copied);
+            }).catch(() => {
+                alert(i18n.copy_failed);
+            });
         }
 
         (function () {
@@ -211,7 +226,7 @@
                 const back = document.createElement('button');
                 back.type = 'button';
                 back.className = 'btn btn-secondary rm-open-list';
-                back.textContent = '📋 在清單中查看';
+                back.textContent = i18n.open_in_list;
                 back.addEventListener('click', () => {
                     setLayout('list');
                     showPanel('day-' + node.dataset.seg.split('-')[0].slice(1));

@@ -1,19 +1,19 @@
 ---
 name: travel-plan
-description: 為台灣旅遊設計的可重複執行智慧行程規劃技能。支援互動與 batch 模式、固定 reference date、外部資料查證與 snapshot replay、同行成員需求、固定時間倒推、雨天備案，以及 deterministic JSON → Markdown / Mobile HTML 輸出。當使用者需要規劃或調整台灣旅遊行程，或 Agent/CI 需要可驗證、可重播的旅遊規劃流程時使用此技能。
+description: Reproducible, multilingual travel itinerary planning skill (zh-TW, en, ja, ko) for any destination with built-in Taiwan official data source references. Supports interactive and batch modes, fixed reference dates, verified external facts with snapshot replay, per-traveler needs, deadline back-planning, rain plans, and deterministic JSON → Markdown / Mobile HTML rendering. Use when planning or revising trips in Traditional Chinese, English, Japanese, or Korean (旅遊規劃 / 旅行プラン / 여행 일정), or when an Agent/CI needs a verifiable, replayable itinerary pipeline.
 license: MIT
 compatibility: Designed for Agent Skills platform. Works with LLMs capable of tool calling and conversational interaction. Output scripts require bash and jq 1.6+. Web access is recommended for live research but snapshot/offline replay is supported.
 metadata:
   author: travel-skills
-  version: "1.4.0"
-  tags: travel, taiwan, itinerary, planning, reproducible, agent-skill, 旅遊, 行程規劃
+  version: "1.5.0"
+  tags: travel, itinerary, planning, multilingual, i18n, reproducible, agent-skill, taiwan, 旅遊, 行程規劃, 旅行, 여행
 ---
 
 # Travel Plan Agent Skill
 
 ## Overview
 
-This skill plans Taiwan travel itineraries through one canonical data model and renders Markdown, Mobile HTML, or JSON from that model.
+This skill plans travel itineraries for any destination (with built-in official data source guidance for Taiwan) through one canonical data model and renders localized Markdown, Mobile HTML, or JSON (`zh-TW`, `en`, `ja`, `ko`) from that model.
 
 It is designed as an executable Agent Skill, not a prompt template. Separate live research from deterministic planning artifacts: external facts may change, but once the canonical itinerary and evidence are fixed, validation and rendering must be repeatable.
 
@@ -21,7 +21,7 @@ Read [Execution Contract](references/execution-contract.md) before implementing 
 
 ## When to Use
 
-- User wants to plan a trip in Taiwan or arrange attraction order
+- User wants to plan a trip or arrange attraction order (in Traditional Chinese, English, Japanese, or Korean)
 - User asks for rest stop, dining, route, lodging-area, or transport recommendations
 - User wants an existing itinerary adjusted for weather, a deadline, or traveler changes
 - User requests Markdown, Mobile HTML, or JSON output
@@ -59,7 +59,7 @@ Collect or normalize:
 - travelers: id/label, age group or role, interests, stamina/mobility needs
 - fixed times: `depart_after`, `arrive_by`, or other hard constraints
 - lodging: check-in/out, parking, luggage drop when relevant
-- pace and other preferences that materially affect scheduling
+- pace, output language (`locale`: `zh-TW`, `en`, `ja`, `ko`), and other preferences that materially affect scheduling
 - execution settings for automation: mode, reference date, research policy, requested formats
 
 For replayable runs, resolve relative phrases against an explicit `reference_date`; do not depend on an implicit system date.
@@ -107,9 +107,12 @@ The canonical JSON is the single source of truth for all artifacts. Preserve:
 - `changes`
 - segment sources / `to_verify`
 - rain plans
+- `trip.locale` (`zh-TW`, `en`, `ja`, `ko`; defaults to `zh-TW` when omitted)
 - `trip.theme` for the Mobile HTML
 
-Set `trip.theme` yourself. Use the theme the user asked for (`preferences.theme` in batch); otherwise pick the one that best fits the destination, season, and main activities, from the table in [Output Formats](references/output-formats.md#color-themes) or `scripts/format-html.sh --themes`. Use `coral` when nothing clearly fits. Do not invent theme ids or colors.
+Set `trip.locale` to match the user's language (or `preferences.locale` in batch mode), and author all itinerary text fields in that language. When planning a trip in a country whose local language differs from `trip.locale`, keep the local place name or local address in `address` (or parenthetically in `name`) so Google Maps lookup and taxi/local navigation stay accurate. For rail/metro systems outside Taipei Metro, pass `transit.lines` entries as objects (`{"code": "G", "name": "Ginza Line"}`) rather than bare short codes.
+
+Set `trip.theme` yourself. Use the theme the user asked for (`preferences.theme` in batch); otherwise pick the one that best fits the destination, season, and main activities, from the table in [Output Formats](references/output-formats.md#color-themes) or `scripts/format-html.sh --themes [locale]`. Use `coral` when nothing clearly fits. Do not invent theme ids or colors.
 
 ### Step 5: Validate
 
@@ -156,7 +159,7 @@ scripts/format-markdown.sh normalized.json itinerary.md
 | Mobile HTML | Self-contained offline file with Day tabs, sunny/rain toggle, list / route-map layout switch, large type, traveler chips, map buttons, color theme from `trip.theme` |
 | JSON | Canonical normalized model for storage, replay, integrations, and tests |
 
-When you hand over a Mobile HTML in interactive mode, name the theme you picked in one line and list the others, so the user can ask for a different one. Example: 「配色用了『海洋藍』（適合海邊行程）；也可以換成珊瑚紅、森林綠、暖琥珀或節慶紫。」 Switching themes only updates `trip.theme` and re-renders the HTML; it is not an itinerary change, so it needs no `changes` entry.
+When you hand over a Mobile HTML in interactive mode, name the theme you picked in one line in the user's language and list the others, so the user can ask for a different one (use `scripts/format-html.sh --themes <locale>` for localized theme names). Switching themes only updates `trip.theme` and re-renders the HTML; it is not an itinerary change, so it needs no `changes` entry.
 
 ### Step 7: Revise
 
@@ -176,7 +179,7 @@ Never patch only one rendered format.
 2. **Budget buffers.** Allow time for ticketing/queues, elevators, ride-hail pickup, parking, check-in/luggage drop, and peak restaurant waits. Record `buffer_minutes`.
 3. **Plan for weather.** Every outdoor or weather-sensitive segment gets a `rain_plan` and a switch reason.
 4. **Show route trade-offs.** When routes differ materially, compare time, distance, comfort, and congestion risk; state the cost of the chosen option.
-5. **Size transport to the group.** A standard Taiwan taxi generally carries up to 4 passengers; for 5+ use an appropriate larger vehicle or split the group. For MRT legs include lines/transfers/exits when useful.
+5. **Size transport to the group.** Standard taxis in most destinations carry up to 4 passengers; for 5+ use an appropriate larger vehicle or split the group. For metro/rail legs include lines/transfers/exits when useful (pass `{"code": "...", "name": "..."}` for non-Taipei rail systems).
 6. **Tailor per traveler.** Put per-person segment value in `highlights`, keyed by traveler id.
 7. **Cite or flag facts.** Confirmed external facts carry evidence; unchecked facts go in `to_verify`.
 8. **Record revisions.** Every change to an agreed itinerary adds a `changes` entry.
@@ -192,7 +195,7 @@ Never patch only one rendered format.
 - Execution semantics: `references/execution-contract.md`
 - Output model: `references/output-formats.md`
 - Conversation patterns: `references/conversation-guide.md`
-- Taiwan research sources: `references/taiwan-data-sources.md`
+- Taiwan official research sources (when destination is Taiwan): `references/taiwan-data-sources.md`
 
 ## Failure States
 
@@ -230,7 +233,7 @@ Running the first command repeatedly with identical input and formatter version 
 
 ## Limitations
 
-- **Geographic scope:** optimized for Taiwan; other destinations have limited source guidance.
+- **Geographic scope:** works for any destination; built-in official open-data references (`references/taiwan-data-sources.md`) currently focus on Taiwan, while other destinations rely on standard official tourism/transit web sources.
 - **Live data:** weather, closures, traffic, and prices naturally change. Repeatability applies after evidence is fixed; `live` research itself is not promised to return identical facts later.
 - **Bookings:** recommendations only unless the host Agent has a separate authorized booking capability.
 - **Budget:** no full trip-cost optimizer yet; quoted prices remain source-backed facts.

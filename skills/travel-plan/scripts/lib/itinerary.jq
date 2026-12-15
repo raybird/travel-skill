@@ -2,6 +2,7 @@
 # (references/output-formats.md). Loaded with: jq -L scripts/lib 'include "itinerary"; ...'
 
 include "themes";
+include "i18n";
 
 def schema_version: "1.2.0";
 def segment_types: ["attraction", "break", "meal", "travel", "optional"];
@@ -29,51 +30,90 @@ def is_hhmm: type == "string" and test("^([01][0-9]|2[0-3]):[0-5][0-9]$");
 
 def minutes_of_day: if is_hhmm then (split(":") | (.[0] | tonumber) * 60 + (.[1] | tonumber)) else null end;
 
-def duration_text:
+def duration_text($loc):
     if type != "number" then null
-    elif . >= 60 then "\(. / 60 | floor) 小時" + (if . % 60 > 0 then " \(. % 60) 分" else "" end)
-    else "\(.) 分鐘"
+    elif . >= 60 and (. % 60) > 0 then fmt($loc; "duration_hm"; { h: (. / 60 | floor), m: (. % 60) })
+    elif . >= 60 then fmt($loc; "duration_h"; { h: (. / 60 | floor) })
+    else fmt($loc; "duration_m"; { m: . })
     end;
+
+def duration_text_short($loc):
+    if type != "number" then null
+    elif . >= 60 and (. % 60) > 0 then fmt($loc; "duration_hm"; { h: (. / 60 | floor), m: (. % 60) })
+    elif . >= 60 then fmt($loc; "duration_h"; { h: (. / 60 | floor) })
+    else fmt($loc; "duration_m_short"; { m: . })
+    end;
+
+def duration_text: duration_text(default_locale);
+
+def approx_duration($loc):
+    duration_text($loc) | select(.) | fmt($loc; "approx_duration"; { dur: . });
 
 def period:
     ((.time | minutes_of_day) // 0) as $m
     | if $m >= 17 * 60 then "evening" elif $m >= 12 * 60 then "afternoon" else "morning" end;
 
-# "2026-10-14" -> "10/14（三）"; unparseable dates are returned unchanged
-def short_date:
+def short_date($loc):
     . as $date
     | try (
-        strptime("%Y-%m-%d") | mktime | gmtime | strftime("%w") | tonumber
-        | ["日", "一", "二", "三", "四", "五", "六"][.]
-        | "\($date[5:7] | ltrimstr("0"))/\($date[8:10] | ltrimstr("0"))（\(.)）"
+        (strptime("%Y-%m-%d") | mktime | gmtime | strftime("%w") | tonumber) as $w
+        | (t($loc; "weekdays")[$w]) as $wd
+        | ($date[5:7] | ltrimstr("0")) as $m
+        | ($date[8:10] | ltrimstr("0")) as $d
+        | if $loc == "en" then
+            (["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"][($m | tonumber) - 1]) as $mon
+            | "\($mon) \($d) (\($wd))"
+          elif $loc == "ko" then
+            "\($m)/\($d) (\($wd))"
+          else
+            "\($m)/\($d)（\($wd)）"
+          end
       ) catch $date;
 
-# "2026-10-14" -> "10/14 三", compact enough for tabs
-def tab_date: short_date | sub("（(?<day>.)）$"; " \(.day)");
+def short_date: short_date(default_locale);
+
+# Compact date for day tabs
+def tab_date($loc):
+    . as $date
+    | try (
+        (strptime("%Y-%m-%d") | mktime | gmtime | strftime("%w") | tonumber) as $w
+        | (t($loc; "weekdays")[$w]) as $wd
+        | ($date[5:7] | ltrimstr("0")) as $m
+        | ($date[8:10] | ltrimstr("0")) as $d
+        | "\($m)/\($d) \($wd)"
+      ) catch $date;
+
+def tab_date: tab_date(default_locale);
 
 # ---- labels ---------------------------------------------------------------
 
 # [label, css class]
-def type_tag:
-    {
-        attraction: ["景點", "tag-attraction"],
-        meal: ["用餐", "tag-meal"],
-        break: ["休息", "tag-break"],
-        travel: ["交通", "tag-travel"],
-        optional: ["選配", "tag-optional"]
-    }[.type // ""];
+def type_tag($loc):
+    (.type // "") as $tp
+    | {
+        attraction: [t($loc; "type_attraction"), "tag-attraction"],
+        meal: [t($loc; "type_meal"), "tag-meal"],
+        break: [t($loc; "type_break"), "tag-break"],
+        travel: [t($loc; "type_travel"), "tag-travel"],
+        optional: [t($loc; "type_optional"), "tag-optional"]
+      }[$tp];
 
-def mode_label:
-    {
-        drive: "🚗 自駕",
-        mrt: "🚇 捷運",
-        bus: "🚌 公車",
-        train: "🚆 台鐵",
-        hsr: "🚄 高鐵",
-        taxi: "🚕 計程車",
-        rideshare: "🚕 叫車",
-        walk: "🚶 步行"
-    }[. // ""] // .;
+def type_tag: type_tag(default_locale);
+
+def mode_label($loc):
+    (. // "") as $m
+    | {
+        drive: t($loc; "mode_drive"),
+        mrt: t($loc; "mode_mrt"),
+        bus: t($loc; "mode_bus"),
+        train: t($loc; "mode_train"),
+        hsr: t($loc; "mode_hsr"),
+        taxi: t($loc; "mode_taxi"),
+        rideshare: t($loc; "mode_rideshare"),
+        walk: t($loc; "mode_walk")
+      }[$m] // .;
+
+def mode_label: mode_label(default_locale);
 
 def travel_mode:
     if IN("mrt", "bus", "train", "hsr") then "transit"
@@ -81,21 +121,35 @@ def travel_mode:
     else "driving"
     end;
 
-# A line is "BL" or {"code": "R", "name": "紅線"}; default names follow Taipei Metro
+# A line is "BL" or {"code": "G", "name": "Ginza Line"}.
+# For non-Taipei rail systems, pass {"code": "...", "name": "..."} to avoid code collisions.
 def line_code: (if type == "object" then .code else . end) // "" | tostring | ascii_upcase | gsub("[^A-Z0-9]"; "");
 
-def line_name:
+def line_name($loc):
     if type == "object" and .name then .name
     else
         line_code as $code
         | {
-            BL: "板南線", R: "淡水信義線", G: "松山新店線", O: "中和新蘆線",
-            BR: "文湖線", Y: "環狀線", A: "機場捷運", V: "淡海輕軌", K: "安坑輕軌"
-          }[$code] // $code
+            "zh-TW": { BL: "板南線", R: "淡水信義線", G: "松山新店線", O: "中和新蘆線", BR: "文湖線", Y: "環狀線", A: "機場捷運", V: "淡海輕軌", K: "安坑輕軌" },
+            "en":    { BL: "Bannan Line", R: "Tamsui-Xinyi Line", G: "Songshan-Xindian Line", O: "Zhonghe-Xinlu Line", BR: "Wenhu Line", Y: "Circular Line", A: "Airport MRT", V: "Danhai LRT", K: "Ankeng LRT" },
+            "ja":    { BL: "板南線", R: "淡水信義線", G: "松山新店線", O: "中和新蘆線", BR: "文湖線", Y: "環状線", A: "空港MRT", V: "淡海ライトレール", K: "安坑ライトレール" },
+            "ko":    { BL: "반난선", R: "단수이신이선", G: "쑹산신뎬선", O: "중허신루선", BR: "원후선", Y: "환상선", A: "공항철도", V: "단하이 경전철", K: "안컹 경전철" }
+          }[$loc][$code] // $code
     end;
 
-def constraint_label:
-    { depart_after: "後出發", arrive_by: "前抵達" }[.kind // ""] // "";
+def line_name: line_name(default_locale);
+
+def constraint_text($loc; $time_str):
+    (.kind // "other") as $k
+    | if $k == "depart_after" then fmt($loc; "constraint_depart_after"; { time: $time_str })
+      elif $k == "arrive_by" then fmt($loc; "constraint_arrive_by"; { time: $time_str })
+      else fmt($loc; "constraint_other"; { time: $time_str })
+      end;
+
+def trip_days_text($loc):
+    if . == 1 then fmt($loc; "trip_days_one"; { n: . })
+    else fmt($loc; "trip_days_many"; { n: . })
+    end;
 
 def member_label: [.emoji, .label] | map(select(present)) | join(" ");
 
@@ -130,8 +184,9 @@ def directions_url_for:
 # ---- normalize & lint -----------------------------------------------------
 
 def normalize:
-    .meta = ((.meta // {}) + { generator: "travel-plan-agent", version: schema_version })
-    | .trip = ({ name: "旅遊行程" } + (.trip // {}))
+    resolve_locale(.trip.locale) as $loc
+    | .meta = ((.meta // {}) + { generator: "travel-plan-agent", version: schema_version })
+    | .trip = ({ name: t($loc; "default_trip_name") } + (.trip // {}))
     | .itinerary = [
         (.itinerary // []) | to_entries[]
         | .value + { day: (.value.day // (.key + 1)), segments: (.value.segments // []) }
@@ -182,6 +237,7 @@ def lint:
         [
           (if (($raw.trip.name // "") | present | not) then "trip.name 不可空白" else empty end),
           (if (.itinerary | length) == 0 then "itinerary 至少需要一天" else empty end),
+          (if .trip.locale != null and (.trip.locale | IN(locale_ids[]) | not) then "trip.locale 必須是 \(locale_ids | join(" / "))" else empty end),
           (if .trip.theme != null and (.trip.theme | IN(theme_ids[]) | not) then "trip.theme 必須是 \(theme_ids | join(" / "))" else empty end),
           (if .trip.duration_days != (.itinerary | length) then "trip.duration_days 與 itinerary 天數不一致" else empty end),
           ([.travelers[].id | select(present)] | group_by(.)[] | select(length > 1) | "travelers.id 重複：「\(.[0])」"),

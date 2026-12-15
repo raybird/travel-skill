@@ -67,6 +67,7 @@ The JSON document is the source of truth for storage, replay, validation, integr
     "date": "YYYY-MM-DD",
     "starting_point": "string",
     "transportation": "string",
+    "locale": "zh-TW | en | ja | ko",
     "theme": "coral | ocean | forest | amber | festival"
   },
   "travelers": [],
@@ -399,19 +400,35 @@ Phone-first itinerary that can be saved and opened during the trip.
 
 The template is `assets/html-template.html`; presentation tokens are in `assets/style.css`.
 
+## Localization (`trip.locale`)
+
+`trip.locale` controls the language of all UI labels, dates, durations, transport modes, route-map annotations, and Markdown headings rendered by `format-html.sh` and `format-markdown.sh`.
+
+| `trip.locale` | Language | HTML `lang` | Share button behavior |
+|---|---|---|---|
+| `zh-TW` | Traditional Chinese (default) | `zh-TW` | LINE share |
+| `en` | English | `en` | Web Share API (clipboard fallback) |
+| `ja` | Japanese | `ja` | LINE share |
+| `ko` | Korean | `ko` | Web Share API (clipboard fallback) |
+
+- `scripts/format-html.sh --locales` prints all supported locale ids; strings live in `scripts/lib/i18n.jq`.
+- Only these ids are accepted. Strict validation rejects any other value; the renderer falls back to `zh-TW`.
+- When `trip.locale` is omitted, renderers use `zh-TW`; normalization does not inject the field.
+- For `transit.lines`, bare short codes (`"R"`, `"BL"`, etc.) resolve against Taipei Metro defaults in all 4 languages; for any other city's rail system, pass `{"code": "G", "name": "Ginza Line"}` so the explicit name is rendered verbatim.
+
 ## Color themes
 
 `trip.theme` sets the brand color of the Mobile HTML: the header, the selected tab, the primary button and the browser bar. It does not affect Markdown or JSON consumers.
 
-| `trip.theme` | Name | Suited trips |
-|---|---|---|
-| `coral` | 珊瑚紅 | 城市漫遊、親子、美食（預設） |
-| `ocean` | 海洋藍 | 海邊、離島、水族館、夏季 |
-| `forest` | 森林綠 | 山林、步道、茶園、森林遊樂區 |
-| `amber` | 暖琥珀 | 溫泉、秋冬、老街古蹟、咖啡 |
-| `festival` | 節慶紫 | 夜市、燈會、節慶、夜間活動 |
+| `trip.theme` | `zh-TW` | `en` | `ja` | `ko` | Suited trips |
+|---|---|---|---|---|---|
+| `coral` | 珊瑚紅 | Coral | コーラル | 코랄 | City walks, family, food (default) |
+| `ocean` | 海洋藍 | Ocean Blue | オーシャンブルー | 오션 블루 | Coast, islands, aquariums, summer |
+| `forest` | 森林綠 | Forest Green | フォレストグリーン | 포레스트 그린 | Mountains, trails, tea plantations, nature |
+| `amber` | 暖琥珀 | Warm Amber | ウォームアンバー | 웜 앰버 | Hot springs, autumn/winter, historic streets, cafes |
+| `festival` | 節慶紫 | Festival Purple | フェスティバルパープル | 페스티벌 퍼플 | Night markets, lantern festivals, nightlife |
 
-- `scripts/format-html.sh --themes` prints the same list; the colors live in `scripts/lib/themes.jq`.
+- `scripts/format-html.sh --themes [locale]` prints the same list in the requested locale (`zh-TW` by default); the colors live in `scripts/lib/themes.jq`.
 - Only these ids are accepted. Strict validation rejects any other value; the renderer falls back to `coral`.
 - Free-form colors or CSS are not supported: every theme is checked for 4.5:1 text contrast in light and dark mode by `validate.sh`.
 - Segment types, transit lines, traveler colors and warnings keep fixed colors in every theme, because they carry meaning.

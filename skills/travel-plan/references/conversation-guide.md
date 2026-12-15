@@ -2,6 +2,8 @@
 
 This document provides strategies and examples for conversational interaction with users during travel planning.
 
+> **Language Rule**: Always converse and generate itinerary content in the user's language (`zh-TW`, `en`, `ja`, or `ko`), and set `trip.locale` accordingly. The dialogue examples below are written in Traditional Chinese as illustrations of tone and pacing—apply the same principles in whichever language the user uses.
+
 ## Core Principles
 
 ### 1. Be Conversational, Not Transactional
